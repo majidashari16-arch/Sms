@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Super TTS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* Light Theme Variables */
+            --primary-blue: #007AFF;
+            --primary-hover: #0056b3;
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border-color: #e0e0e0;
+            --danger: #FF3B30;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --radius: 16px;
+            --transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Variables */
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #333333;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            transition: var(--transition);
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 480px; /* Mobile app width constraints */
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-color);
+            position: relative;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 600;
+            box-shadow: 0 2px 10px rgba(0, 122, 255, 0.3);
+            z-index: 10;
+        }
+
+        /* Views */
+        .view {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Home View Specifics */
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 180px;
+            padding: 16px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            background-color: var(--card-bg);
+            color: var(--text-main);
+            font-size: 1rem;
+            resize: none;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.2);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .control-item {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .control-item label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            background: transparent;
+            color: var(--text-main);
+            border: none;
+            outline: none;
+            font-size: 0.9rem;
+        }
+        
+        select {
+            padding: 4px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-speak {
+            grid-column: span 2;
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 16px;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(0, 122, 255, 0.4);
+        }
+        .btn-speak:active { transform: scale(0.98); }
+
+        .btn-stop { background-color: var(--danger); color: white; }
+        .btn-clear { background-color: var(--border-color); color: var(--text-main); }
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        /* History View */
+        .history-item {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+        .history-text {
+            font-size: 0.95rem;
+            margin-bottom: 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .history-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Settings View */
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            margin-bottom: 10px;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary-blue); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Bottom Navigation */
+        nav {
+            display: flex;
+            background-color: var(--card-bg);
+            border-top: 1px solid var(--border-color);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            padding: 15px 0;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.8rem;
+        }
+        .nav-item i {
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+        .nav-item.active {
+            color: var(--primary-blue);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <header>Super TTS</header>
+
+    <main id="view-home" class="view active">
+        <div class="input-group">
+            <textarea id="text-input" placeholder="Type or paste something to speak..."></textarea>
+        </div>
+
+        <div class="controls-grid">
+            <div class="control-item" style="grid-column: span 2;">
+                <label><i class="fas fa-language"></i> Language & Voice</label>
+                <select id="voice-select"></select>
+            </div>
+            
+            <div class="control-item">
+                <label><i class="fas fa-tachometer-alt"></i> Speed (<span id="rate-val">1.0</span>x)</label>
+                <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+            </div>
+            
+            <div class="control-item">
+                <label><i class="fas fa-music"></i> Pitch (<span id="pitch-val">1.0</span>)</label>
+                <input type="range" id="pitch" min="0" max="2" value="1" step="0.1">
+            </div>
+        </div>
+
+        <button class="btn-speak" id="btn-speak"><i class="fas fa-play"></i> Speak</button>
+        
+        <div class="btn-grid">
+            <button class="btn-stop" id="btn-stop"><i class="fas fa-stop"></i> Stop</button>
+            <button class="btn-clear" id="btn-clear"><i class="fas fa-trash"></i> Clear</button>
+            <button class="btn-outline" id="btn-copy"><i class="fas fa-copy"></i> Copy</button>
+            <button class="btn-outline" id="btn-share"><i class="fas fa-share-alt"></i> Share</button>
+            <button class="btn-outline" id="btn-save" style="grid-column: span 2;"><i class="fas fa-download"></i> Save as MP3</button>
+        </div>
+    </main>
+
+    <main id="view-history" class="view">
+        <h3 style="margin-bottom: 15px;"><i class="fas fa-history"></i> Recent Speech</h3>
+        <div id="history-container">
+            <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 20px;">No history yet.</p>
+        </div>
+    </main>
+
+    <main id="view-settings" class="view">
+        <h3 style="margin-bottom: 15px;"><i class="fas fa-cog"></i> Settings</h3>
+        
+        <div class="setting-item">
+            <div>
+                <strong>Dark Mode</strong>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Switch between light and dark themes</div>
+            </div>
+            <label class="switch">
+                <input type="checkbox" id="theme-toggle">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center; color: var(--text-muted); font-size: 0.8rem;">
+            <p>Super TTS Engine v1.0</p>
+            <p>Uses device's built-in offline speech engine.</p>
+        </div>
+    </main>
+
+    <nav>
+        <div class="nav-item active" onclick="switchTab('home')">
+            <i class="fas fa-home"></i> Home
+        </div>
+        <div class="nav-item" onclick="switchTab('history')">
+            <i class="fas fa-history"></i> History
+        </div>
+        <div class="nav-item" onclick="switchTab('settings')">
+            <i class="fas fa-cog"></i> Settings
+        </div>
+    </nav>
+</div>
+
+<script>
+    // --- State and Initialization ---
+    const synth = window.speechSynthesis;
+    let voices = [];
+    let historyData = JSON.parse(localStorage.getItem('tts_history')) || [];
+
+    // --- DOM Elements ---
+    const textInput = document.getElementById('text-input');
+    const voiceSelect = document.getElementById('voice-select');
+    const rateInput = document.getElementById('rate');
+    const rateVal = document.getElementById('rate-val');
+    const pitchInput = document.getElementById('pitch');
+    const pitchVal = document.getElementById('pitch-val');
+    const themeToggle = document.getElementById('theme-toggle');
+
+    // --- Initialize Theme ---
+    const savedTheme = localStorage.getItem('tts_theme');
+    if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeToggle.checked = true;
+    }
+
+    // --- Populate Voices ---
+    function populateVoiceList() {
+        voices = synth.getVoices();
+        voiceSelect.innerHTML = '';
+        
+        // Sort by language
+        voices.sort((a, b) => {
+            const aLang = a.lang.toUpperCase();
+            const bLang = b.lang.toUpperCase();
+            if (aLang < bLang) return -1;
+            if (aLang > bLang) return 1;
+            return 0;
+        });
+
+        voices.forEach((voice, i) => {
+            const option = document.createElement('option');
+            option.textContent = `${voice.name} (${voice.lang})`;
+            // Attempt to label male/female if OS provides clues in name
+            if(voice.name.toLowerCase().includes('female')) option.textContent += ' - Female';
+            else if(voice.name.toLowerCase().includes('male')) option.textContent += ' - Male';
+            
+            if (voice.default) option.textContent += ' — Default';
+            option.setAttribute('data-lang', voice.lang);
+            option.setAttribute('data-name', voice.name);
+            voiceSelect.appendChild(option);
+        });
+    }
+
+    populateVoiceList();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+        speechSynthesis.onvoiceschanged = populateVoiceList;
+    }
+
+    // --- Event Listeners: Range Sliders ---
+    rateInput.addEventListener('input', () => rateVal.textContent = parseFloat(rateInput.value).toFixed(1));
+    pitchInput.addEventListener('input', () => pitchVal.textContent = parseFloat(pitchInput.value).toFixed(1));
+
+    // --- Core Action Buttons ---
+    document.getElementById('btn-speak').addEventListener('click', () => {
+        if (synth.speaking) {
+            console.error('speechSynthesis.speaking');
+            return;
+        }
+        if (textInput.value !== '') {
+            const utterThis = new SpeechSynthesisUtterance(textInput.value);
+            const selectedOption = voiceSelect.selectedOptions[0].getAttribute('data-name');
+            for (let i = 0; i < voices.length; i++) {
+                if (voices[i].name === selectedOption) {
+                    utterThis.voice = voices[i];
+                    break;
+                }
+            }
+            utterThis.pitch = pitchInput.value;
+            utterThis.rate = rateInput.value;
+            synth.speak(utterThis);
+
+            // Save to history
+            saveToHistory(textInput.value, selectedOption);
+        }
+    });
+
+    document.getElementById('btn-stop').addEventListener('click', () => {
+        if (synth.speaking) synth.cancel();
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+        textInput.value = '';
+        textInput.focus();
+    });
+
+    // --- Secondary Action Buttons ---
+    document.getElementById('btn-copy').addEventListener('click', () => {
+        navigator.clipboard.writeText(textInput.value).then(() => {
+            alert('Text copied to clipboard!');
+        });
+    });
+
+    document.getElementById('btn-share').addEventListener('click', async () => {
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: 'Super TTS Audio Text',
+                    text: textInput.value
+                });
+            } catch (err) {
+                console.log('Share canceled or failed', err);
+            }
+        } else {
+            alert('Web Share API is not supported in your browser.');
+        }
+    });
+
+    document.getElementById('btn-save').addEventListener('click', () => {
+        alert('Browser Limitation: Local offline TTS engines cannot be saved directly to MP3. This requires a server-side API (like Google Cloud TTS). The app will stream the audio locally instead.');
+    });
+
+    // --- History Logic ---
+    function saveToHistory(text, voiceName) {
+        const item = {
+            id: Date.now(),
+            text: text,
+            voice: voiceName,
+            date: new Date().toLocaleString()
+        };
+        historyData.unshift(item);
+        if (historyData.length > 20) historyData.pop(); // Keep last 20
+        localStorage.setItem('tts_history', JSON.stringify(historyData));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const container = document.getElementById('history-container');
+        if (historyData.length === 0) {
+            container.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-top: 20px;">No history yet.</p>';
+            return;
+        }
+        container.innerHTML = '';
+        historyData.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <div class="history-text">${item.text}</div>
+                <div class="history-meta">
+                    <span><i class="fas fa-microphone"></i> ${item.voice || 'Default'}</span>
+                    <span>${item.date}</span>
+                </div>
+            `;
+            // Click to reload text
+            div.addEventListener('click', () => {
+                textInput.value = item.text;
+                switchTab('home');
+            });
+            container.appendChild(div);
+        });
+    }
+
+    // --- Settings / Theme Logic ---
+    themeToggle.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            localStorage.setItem('tts_theme', 'dark');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+            localStorage.setItem('tts_theme', 'light');
+        }
+    });
+
+    // --- Navigation Logic ---
+    function switchTab(tabName) {
+        // Hide all views
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        // Deactivate all tabs
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        
+        // Show selected view
+        document.getElementById(`view-${tabName}`).classList.add('active');
+        
+        // Activate selected tab (finding based on onclick attribute)
+        const tabs = document.querySelectorAll('.nav-item');
+        tabs.forEach(tab => {
+            if(tab.getAttribute('onclick').includes(tabName)) {
+                tab.classList.add('active');
+            }
+        });
+
+        if (tabName === 'history') {
+            renderHistory();
+        }
+    }
+
+    // Initial render
+    renderHistory();
+</script>
+
+</body>
+</html>
